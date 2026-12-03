@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spotify-slsk"
+version = "0.1.0"
+description = "Turn Spotify playlists (Exportify CSV) into Soulseek downloads via the Nicotine+ REST API plugin"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = ["mutagen>=1.45"]
+
+[project.scripts]
+spotify-slsk = "spotify_slsk.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

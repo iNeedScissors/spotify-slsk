@@ -1,0 +1,113 @@
+"""Scoring of Soulseek results and detection of files already on disk."""
+import json
+import os
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+AUDIO = {".mp3", ".flac", ".m4a", ".ogg", ".opus", ".wav", ".aac", ".wma"}
+_BRACKETS = re.compile(r"\(.*?\)|\[.*?\]")
+
+
+@dataclass
+class Prefs:
+    formats: list = field(default_factory=lambda: ["flac", "mp3"])
+    min_bitrate: int = 256
+
+
+def norm(s):
+    return re.sub(r"[^a-z0-9 ]", " ", s.lower()).split()
+
+
+def title_words(title):
+    return set(norm(_BRACKETS.sub("", title))) or set(norm(title))
+
+
+def score(item, t, prefs):
+    """Return a score for a search result, or None if it is not acceptable."""
+    path = item["file_path"]
+    ext = (item.get("extension") or path.rsplit(".", 1)[-1]).lower().lstrip(".")
+    if ext not in prefs.formats:
+        return None
+    name = set(norm(path.replace("\\", " / ")))
+    if not title_words(t["title"]) <= name:
+        return None
+    attrs = item.get("file_attributes") or {}
+    bitrate = attrs.get("0")
+    if ext == "mp3" and bitrate is not None and bitrate < prefs.min_bitrate:
+        return None
+    if not set(norm(t["artist"])) <= name:
+        return None
+    s = 30.0
+    length = attrs.get("1")
+    if t.get("duration_s") and length:
+        diff = abs(length - t["duration_s"])
+        if diff > 6:
+            return None
+        s += 20 - diff * 2
+    s += (len(prefs.formats) - prefs.formats.index(ext)) * 10
+    album_words = set(norm(t.get("album", "")))
+    if album_words and album_words <= name:
+        s += 25
+    if re.search(r"(^|[\\/ _-])(va|various|various artists|bravo|now that|compilation|hits)[ _-]", path, re.I):
+        s -= 30
+    if item.get("free_upload_slots"):
+        s += 15
+    s -= min(item.get("queue_position") or 0, 50) * 0.3
+    s += min((item.get("upload_speed") or 0) / 1_000_000, 5)
+    if re.search(r"remix|live|karaoke|cover", path, re.I) and not re.search(r"remix|live", t["title"], re.I):
+        s -= 25
+    return s
+
+
+def best_match(items, t, prefs):
+    scored = [(score(it, t, prefs), idx, it) for idx, it in enumerate(items)]
+    scored = [x for x in scored if x[0] is not None]
+    return max(scored, key=lambda x: x[0], default=None)
+
+
+class Library:
+    """Index of local audio files (path words + tags), with an on-disk tag cache."""
+
+    def __init__(self, roots, cache_file):
+        import mutagen  # imported lazily so scoring tests don't need it
+
+        cache_file = Path(cache_file)
+        try:
+            cache = json.loads(cache_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            cache = {}
+        self.entries = []
+        for root in roots:
+            for dp, _dn, fns in os.walk(root):
+                for fn in fns:
+                    if os.path.splitext(fn)[1].lower() not in AUDIO:
+                        continue
+                    full = os.path.join(dp, fn)
+                    try:
+                        mtime = os.path.getmtime(full)
+                    except OSError:
+                        continue
+                    ent = cache.get(full)
+                    if not ent or ent["m"] != mtime:
+                        tagtext = ""
+                        try:
+                            mf = mutagen.File(full, easy=True)
+                            if mf:
+                                tagtext = " ".join(" ".join(mf.get(k, []))
+                                                   for k in ("artist", "albumartist", "title"))
+                        except Exception:  # unreadable file: path words only
+                            pass
+                        ent = cache[full] = {"m": mtime, "t": tagtext}
+                    self.entries.append((set(norm(full)) | set(norm(ent["t"])), full))
+        cache_file.write_text(json.dumps(cache), encoding="utf-8")
+
+    def __len__(self):
+        return len(self.entries)
+
+    def find(self, t):
+        tw, aw = title_words(t["title"]), set(norm(t["artist"]))
+        for words, p in self.entries:
+            if tw <= words and aw <= words:
+                return p
+        return None

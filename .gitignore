@@ -1,0 +1,9 @@
+__pycache__/
+*.egg-info/
+build/
+dist/
+.venv/
+tracks.json
+done.json
+library_cache.json
+legacy/
