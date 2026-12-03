@@ -50,6 +50,13 @@ def main(argv=None):
     except FileNotFoundError as e:
         print(f"File not found: {e.filename}", file=sys.stderr)
         return 1
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            print("The API rejected the token (401). Check --token / NICOTINE_API_TOKEN against the plugin's "
+                  "api_token setting.", file=sys.stderr)
+        else:
+            print(f"API error: {e}", file=sys.stderr)
+        return 1
     except (urllib.error.URLError, ConnectionError) as e:
         print(f"Cannot reach Nicotine+ API at {args.base}: {e}\n"
               "Is Nicotine+ running with the API plugin enabled, and is the token correct?", file=sys.stderr)
