@@ -1,10 +1,9 @@
 """Search Soulseek (via Nicotine+) for each track and queue the best match."""
 import json
-import re
 import time
 from pathlib import Path
 
-from .matching import Library, Prefs, best_match
+from .matching import Library, Prefs, best_match, query_title
 from .paths import data_dir, default_library
 
 
@@ -38,7 +37,7 @@ def run(args, client):
         if local:
             print(f"   already have: {local}")
             continue
-        clean_title = re.sub(r"[()\[\]]", " ", t["title"]).strip()
+        clean_title = query_title(t["title"])
         # Some artist names return nothing: fall back to title-only / title+album (artist still required in path).
         queries = [f'{t["artist"]} {clean_title}', clean_title]
         if t.get("album"):

@@ -23,6 +23,11 @@ def title_words(title):
     return set(norm(_BRACKETS.sub("", title))) or set(norm(title))
 
 
+def query_title(title):
+    """Title for search queries: drop "(feat. X)" / "(with X)" parts, which often contain blocked artist names."""
+    return re.sub(r"\s+", " ", _BRACKETS.sub(" ", title)).strip() or re.sub(r"[()\[\]]", " ", title).strip()
+
+
 def score(item, t, prefs):
     """Return a score for a search result, or None if it is not acceptable."""
     path = item["file_path"]
@@ -55,8 +60,12 @@ def score(item, t, prefs):
         s += 15
     s -= min(item.get("queue_position") or 0, 50) * 0.3
     s += min((item.get("upload_speed") or 0) / 1_000_000, 5)
-    if re.search(r"remix|live|karaoke|cover", path, re.I) and not re.search(r"remix|live", t["title"], re.I):
-        s -= 25
+    # Alternate versions: penalise unless the Spotify title itself says so (e.g. "Levels - Radio Edit").
+    for word in ("remix", "live", "karaoke", "cover", "extended", "instrumental", "acapella", "a cappella",
+                 "sped up", "slowed", "nightcore", "8d"):
+        if re.search(rf"\b{word}\b", path, re.I) and not re.search(rf"\b{word}\b", t["title"], re.I):
+            s -= 25
+            break
     return s
 
 

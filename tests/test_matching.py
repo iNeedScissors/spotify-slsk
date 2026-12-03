@@ -34,5 +34,16 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(best_match([a, b], T, P)[1], 1)
 
 
+    def test_extended_mix_penalised(self):
+        a = item("Zara Larsson\\Lush Life (Extended Mix).flac")
+        b = item("Zara Larsson\\So Good\\Lush Life.flac")
+        self.assertEqual(best_match([a, b], T, P)[1], 1)
+
+    def test_query_title_strips_features(self):
+        from spotify_slsk.matching import query_title
+        self.assertEqual(query_title("Rain On Me (with Ariana Grande)"), "Rain On Me")
+        self.assertEqual(query_title("(Intro)"), "Intro")
+
+
 if __name__ == "__main__":
     unittest.main()
