@@ -45,5 +45,12 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(query_title("(Intro)"), "Intro")
 
 
+    def test_alt_version_detection(self):
+        from spotify_slsk.matching import is_alt_version
+        self.assertTrue(is_alt_version("Break Free (Extended Mix).flac", "Break Free"))
+        self.assertFalse(is_alt_version("Levels - Radio Edit.flac", "Levels - Radio Edit"))
+        self.assertFalse(is_alt_version("Break Free.flac", "Break Free"))
+
+
 if __name__ == "__main__":
     unittest.main()

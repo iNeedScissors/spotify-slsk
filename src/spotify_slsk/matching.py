@@ -23,6 +23,15 @@ def title_words(title):
     return set(norm(_BRACKETS.sub("", title))) or set(norm(title))
 
 
+ALT_WORDS = ("remix", "live", "karaoke", "cover", "extended", "instrumental", "acapella", "a cappella",
+             "sped up", "slowed", "nightcore", "8d")
+
+
+def is_alt_version(path, title):
+    """True if the path marks an alternate version (remix, extended...) that the Spotify title does not."""
+    return any(re.search(rf"\b{w}\b", path, re.I) and not re.search(rf"\b{w}\b", title, re.I) for w in ALT_WORDS)
+
+
 def query_title(title):
     """Title for search queries: drop "(feat. X)" / "(with X)" parts, which often contain blocked artist names."""
     return re.sub(r"\s+", " ", _BRACKETS.sub(" ", title)).strip() or re.sub(r"[()\[\]]", " ", title).strip()
@@ -60,12 +69,8 @@ def score(item, t, prefs):
         s += 15
     s -= min(item.get("queue_position") or 0, 50) * 0.3
     s += min((item.get("upload_speed") or 0) / 1_000_000, 5)
-    # Alternate versions: penalise unless the Spotify title itself says so (e.g. "Levels - Radio Edit").
-    for word in ("remix", "live", "karaoke", "cover", "extended", "instrumental", "acapella", "a cappella",
-                 "sped up", "slowed", "nightcore", "8d"):
-        if re.search(rf"\b{word}\b", path, re.I) and not re.search(rf"\b{word}\b", t["title"], re.I):
-            s -= 25
-            break
+    if is_alt_version(path, t["title"]):
+        s -= 25
     return s
 
 
@@ -117,6 +122,6 @@ class Library:
     def find(self, t):
         tw, aw = title_words(t["title"]), set(norm(t["artist"]))
         for words, p in self.entries:
-            if tw <= words and aw <= words:
+            if tw <= words and aw <= words and not is_alt_version(p, t["title"]):
                 return p
         return None
