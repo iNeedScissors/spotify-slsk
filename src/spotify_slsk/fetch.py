@@ -3,7 +3,7 @@ import json
 import time
 from pathlib import Path
 
-from .matching import Library, Prefs, best_match, query_title
+from .matching import Library, Prefs, best_match, describe, query_title
 from .paths import data_dir, default_library
 
 
@@ -62,7 +62,7 @@ def run(args, client):
         sc, idx, it = best
         if "1" not in (it.get("file_attributes") or {}):
             print("   (note: no length attribute, duration not verified)")
-        print(f'   {sc:.0f}  {it["username"]}: {it["file_path"]}')
+        print(f'   {sc:.0f}  [{describe(it)}] {it["username"]}: {it["file_path"]}')
         if args.go:
             r = client.call("POST", "/search/download", {"token": token, "index": idx})
             print(f'   queued={r["queued"]} duplicate={r["duplicate"]}')

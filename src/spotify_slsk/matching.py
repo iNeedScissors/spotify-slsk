@@ -81,6 +81,17 @@ def score(item, t, prefs):
     return s
 
 
+def describe(item):
+    """Short format summary of a result, e.g. "MP3 320k 3:58"."""
+    a = item.get("file_attributes") or {}
+    parts = [(item.get("extension") or item["file_path"].rsplit(".", 1)[-1]).lower().lstrip(".").upper()]
+    if a.get("0"):
+        parts.append(f"{a['0']}k")
+    if a.get("1"):
+        parts.append(f"{a['1'] // 60}:{a['1'] % 60:02d}")
+    return " ".join(parts)
+
+
 def best_match(items, t, prefs):
     scored = [(score(it, t, prefs), idx, it) for idx, it in enumerate(items)]
     scored = [x for x in scored if x[0] is not None]

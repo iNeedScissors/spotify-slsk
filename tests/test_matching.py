@@ -64,5 +64,11 @@ class ScoreTests(unittest.TestCase):
         self.assertIsNotNone(score(item("Jay-Z\\Vol. 3\\Big Pimpin.flac", file_attributes={}), t, P))
 
 
+    def test_describe(self):
+        from spotify_slsk.matching import describe
+        self.assertEqual(describe(item("a\\b.mp3", file_attributes={"0": 320, "1": 238})), "MP3 320k 3:58")
+        self.assertEqual(describe(item("a\\b.flac", file_attributes={})), "FLAC")
+
+
 if __name__ == "__main__":
     unittest.main()
