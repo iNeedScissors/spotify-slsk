@@ -16,8 +16,9 @@ def read_csv(path):
                        if a.strip()]
             if not title or not artists:
                 continue
+            raw = row.get("Track Duration (ms)") or row.get("Duration (ms)") or 0  # name varies by Exportify version
             try:
-                dur = round(int(row.get("Duration (ms)", 0)) / 1000)
+                dur = round(int(raw) / 1000)
             except ValueError:
                 dur = 0
             yield {"artist": artists[0], "artists": artists, "title": title,
