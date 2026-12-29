@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -15,8 +16,14 @@ class Prefs:
     min_bitrate: int = 256
 
 
+_INITIALISM = re.compile(r"\b(?:\w\.){2,}\w?")
+
+
 def norm(s):
-    return re.sub(r"[^a-z0-9 ]", " ", s.lower()).split()
+    """Lowercase words for matching: accents folded (Ÿ -> y, é -> e) and initialisms joined (B.I.G. -> big)."""
+    s = "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c)).lower()
+    s = _INITIALISM.sub(lambda m: m.group(0).replace(".", ""), s)
+    return re.sub(r"[^a-z0-9 ]", " ", s).split()
 
 
 def title_words(title):

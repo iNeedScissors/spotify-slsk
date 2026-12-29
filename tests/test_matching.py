@@ -52,5 +52,17 @@ class ScoreTests(unittest.TestCase):
         self.assertFalse(is_alt_version("Break Free.flac", "Break Free"))
 
 
+    def test_norm_folds_accents_and_initialisms(self):
+        from spotify_slsk.matching import norm
+        self.assertEqual(norm("JA\u0178-Z"), norm("Jay-Z"))
+        self.assertEqual(norm("Beyonc\u00e9"), ["beyonce"])
+        self.assertEqual(norm("The Notorious B.I.G."), norm("The Notorious BIG"))
+        self.assertEqual(norm("Dr. Dre"), ["dr", "dre"])
+
+    def test_accented_artist_matches_plain_path(self):
+        t = {"artist": "JA\u0178-Z", "title": "Big Pimpin'", "album": "", "duration_s": 0}
+        self.assertIsNotNone(score(item("Jay-Z\\Vol. 3\\Big Pimpin.flac", file_attributes={}), t, P))
+
+
 if __name__ == "__main__":
     unittest.main()
