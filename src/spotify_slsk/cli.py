@@ -6,6 +6,7 @@ import urllib.error
 from . import __version__
 from .client import Client
 from .convert import convert
+from .ytmusic import SourceError
 from .fetch import run
 
 
@@ -18,9 +19,11 @@ def main(argv=None):
     ap.add_argument("--version", action="version", version=__version__)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    c = sub.add_parser("convert", help="Exportify CSV file(s) -> tracks.json")
-    c.add_argument("out")
-    c.add_argument("csv", nargs="+")
+    c = sub.add_parser("convert", help="Exportify CSV files and/or YouTube Music playlists -> tracks.json")
+    c.add_argument("out", help="JSON file to write")
+    c.add_argument("sources", nargs="+", metavar="source",
+                   help="Exportify CSV file, or a YouTube Music playlist URL / id (mix freely)")
+    c.add_argument("--auth", help="YouTube Music headers file from `ytmusicapi browser`, for private playlists")
 
     f = sub.add_parser("fetch", help="search Soulseek for each track and queue downloads")
     f.add_argument("tracks")
@@ -39,7 +42,11 @@ def main(argv=None):
 
     args = ap.parse_args(argv)
     if args.cmd == "convert":
-        n = convert(args.out, args.csv)
+        try:
+            n = convert(args.out, args.sources, args.auth)
+        except SourceError as e:
+            print(e, file=sys.stderr)
+            return 1
         print(f"{n} unique tracks -> {args.out}")
         return 0
     try:

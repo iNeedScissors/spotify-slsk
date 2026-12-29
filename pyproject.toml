@@ -7,9 +7,9 @@ name = "spotify-slsk"
 version = "0.1.0"
 description = "Turn Spotify playlists (Exportify CSV) into Soulseek downloads via the Nicotine+ REST API plugin"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
-dependencies = ["mutagen>=1.45"]
+dependencies = ["mutagen>=1.45", "ytmusicapi>=1.8"]
 
 [project.scripts]
 spotify-slsk = "spotify_slsk.cli:main"

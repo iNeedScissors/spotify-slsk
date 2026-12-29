@@ -1,7 +1,7 @@
 # spotify-slsk
 
-Turn your Spotify playlists into Soulseek downloads. Export a playlist to CSV, convert it to JSON, and
-`spotify-slsk` searches Soulseek through [Nicotine+](https://nicotine-plus.org/) for each track, picks the best
+Turn your Spotify or YouTube Music playlists into Soulseek downloads. Export a Spotify playlist to CSV (or give a
+YouTube Music playlist link), convert it to JSON, and `spotify-slsk` searches Soulseek through [Nicotine+](https://nicotine-plus.org/) for each track, picks the best
 match and queues the download. Works on Linux, macOS and Windows (Python 3.9+).
 
 ## Requirements
@@ -14,7 +14,7 @@ match and queues the download. Works on Linux, macOS and Windows (Python 3.9+).
    - Windows: `%APPDATA%\nicotine\plugins\api-nicotine-plus\`
    - macOS: `~/Library/Application Support/nicotine/plugins/api-nicotine-plus/`
    - Optional: the plugin's `/search/close` endpoint lets this tool close the search tabs it opens.
-3. Playlist exports from [Exportify](https://exportify.app) (CSV).
+3. Playlists: CSV exports from [Exportify](https://exportify.app) (Spotify) and/or YouTube Music playlist links.
 
 ## Install
 
@@ -25,7 +25,13 @@ pipx install git+https://github.com/iNeedScissors/spotify-slsk
 ## Use
 
 ```bash
-spotify-slsk convert tracks.json ~/Downloads/*.csv        # CSVs -> JSON (duplicates removed)
+spotify-slsk convert tracks.json ~/Downloads/*.csv        # Spotify CSVs -> JSON (duplicates removed)
+spotify-slsk convert tracks.json "https://music.youtube.com/playlist?list=PL..."   # YouTube Music playlist
+```
+
+`convert` takes any mix of CSV files and YouTube Music playlist URLs/ids, and removes duplicates across all of them.
+
+```bash
 
 export NICOTINE_API_TOKEN='your-token'                     # PowerShell: $env:NICOTINE_API_TOKEN='...'
 spotify-slsk fetch tracks.json --limit 5                   # dry run: shows what it would pick
@@ -33,6 +39,16 @@ spotify-slsk fetch tracks.json --go                        # queue the downloads
 ```
 
 Check progress in Nicotine+'s *Downloads* tab. Re-running is safe: queued tracks are remembered and skipped.
+
+### YouTube Music notes
+
+- Public and **Unlisted** playlists need no login. To export a private playlist, either set it to Unlisted
+  (playlist menu → Edit → Privacy) for the export, or pass `--auth headers.json`, a file made with
+  `ytmusicapi browser` (see the [ytmusicapi docs](https://ytmusicapi.readthedocs.io/en/stable/setup/browser.html)).
+- Uses the unofficial [ytmusicapi](https://github.com/sigma67/ytmusicapi) library, so it can break if YouTube
+  changes its site.
+- Music videos and user uploads are cleaned up (`Artist - Song (Official Video)` becomes `Song`), and the length
+  check is skipped for them because videos rarely match the studio track's duration.
 
 ### Options (`fetch`)
 
