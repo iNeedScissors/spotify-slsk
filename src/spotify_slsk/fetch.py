@@ -24,13 +24,24 @@ def run(args, client):
         library = Library(roots, data_dir() / "library_cache.json")
         print(f"indexed {len(library)} local audio files")
 
+    # Tracks recorded as queued whose file never arrived: search again, skipping the peers that failed.
+    avoid = {}
+    if args.retry_missing:
+        if library is None:
+            raise SystemExit("--retry-missing needs the library check (drop --no-library-check)")
+        for t in tracks:
+            key = f'{t["artist"]} - {t["title"]}'
+            if key in done and not library.find(t):
+                avoid[key] = set(done[key].get("tried") or [done[key]["user"]])
+        print(f"retrying {len(avoid)} queued track(s) that are not on disk, avoiding the peers that failed")
+
     client.call("GET", "/status")  # fail early if the plugin is unreachable / token wrong
     if not args.go:
         print("(dry run: nothing will be queued; pass --go to download)")
 
     for i, t in enumerate(tracks, 1):
         key = f'{t["artist"]} - {t["title"]}'
-        if key in done:
+        if key in done and key not in avoid:
             continue
         print(f"[{i}/{len(tracks)}] {key}")
         local = library.find(t) if library else None
@@ -53,7 +64,7 @@ def run(args, client):
                 client.call("POST", "/search/close", {"token": token})
             except Exception:  # plugin without /search/close: tab just stays open
                 pass
-            best = best_match(res["items"], t, prefs)
+            best = best_match(res["items"], t, prefs, avoid.get(key, ()))
             if best:
                 break
             print(f'   no match ({res["total"]} raw results)')
@@ -67,4 +78,6 @@ def run(args, client):
             r = client.call("POST", "/search/download", {"token": token, "index": idx})
             print(f'   queued={r["queued"]} duplicate={r["duplicate"]}')
             done[key] = {"user": it["username"], "path": it["file_path"]}
+            if key in avoid:
+                done[key]["tried"] = sorted(avoid[key] | {it["username"]})
             done_file.write_text(json.dumps(done, indent=2), encoding="utf-8")

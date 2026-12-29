@@ -92,8 +92,9 @@ def describe(item):
     return " ".join(parts)
 
 
-def best_match(items, t, prefs):
-    scored = [(score(it, t, prefs), idx, it) for idx, it in enumerate(items)]
+def best_match(items, t, prefs, exclude_users=()):
+    scored = [(score(it, t, prefs), idx, it) for idx, it in enumerate(items)
+              if it.get("username") not in exclude_users]
     scored = [x for x in scored if x[0] is not None]
     return max(scored, key=lambda x: x[0], default=None)
 

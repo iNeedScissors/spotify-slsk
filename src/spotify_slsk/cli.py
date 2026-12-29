@@ -39,6 +39,8 @@ def main(argv=None):
     f.add_argument("--library", action="append", help="folder to check for existing files; repeatable "
                                                       "(default: ~/Music)")
     f.add_argument("--no-library-check", action="store_true")
+    f.add_argument("--retry-missing", action="store_true",
+                   help="re-search tracks recorded as queued whose file is not on disk, skipping peers that failed")
 
     args = ap.parse_args(argv)
     if args.cmd == "convert":

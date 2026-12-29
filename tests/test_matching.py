@@ -70,5 +70,12 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(describe(item("a\\b.flac", file_attributes={})), "FLAC")
 
 
+    def test_exclude_users(self):
+        a = dict(item("share\\Zara Larsson\\So Good\\Lush Life.flac"), username="flaky")
+        b = dict(item("other\\Zara Larsson\\Lush Life.flac"), username="ok", free_upload_slots=False)
+        self.assertEqual(best_match([a, b], T, P)[2]["username"], "flaky")
+        self.assertEqual(best_match([a, b], T, P, exclude_users={"flaky"})[2]["username"], "ok")
+
+
 if __name__ == "__main__":
     unittest.main()
