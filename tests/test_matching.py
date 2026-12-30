@@ -77,5 +77,10 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(best_match([a, b], T, P, exclude_users={"flaky"})[2]["username"], "ok")
 
 
+    def test_locked_results_rejected(self):
+        self.assertIsNone(score(item("Zara Larsson\\So Good\\Lush Life.flac", is_private=True), T, P))
+        self.assertIsNotNone(score(item("Zara Larsson\\So Good\\Lush Life.flac", is_private=False), T, P))
+
+
 if __name__ == "__main__":
     unittest.main()

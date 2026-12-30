@@ -46,6 +46,8 @@ def query_title(title):
 
 def score(item, t, prefs):
     """Return a score for a search result, or None if it is not acceptable."""
+    if item.get("is_private"):  # locked share: the peer refuses with "File not shared" unless you are their buddy
+        return None
     path = item["file_path"]
     ext = (item.get("extension") or path.rsplit(".", 1)[-1]).lower().lstrip(".")
     if ext not in prefs.formats:
